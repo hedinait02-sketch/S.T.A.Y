@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>S.T.A.Y</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+:root{
+  --burgundy:#5a0f2e;
+  --wine:#7a163c;
+  --blush:#e6c1cf;
+  --gold:#d4af37;
+  --dark:#1c1a1b;
+}
+
+*{
+  box-sizing:border-box;
+  font-family:Georgia, serif;
+}
+
+body{
+  margin:0;
+  min-height:100vh;
+  background:radial-gradient(circle at top,var(--wine),var(--dark));
+  color:var(--blush);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+.hidden{display:none;}
+
+.card{
+  background:linear-gradient(180deg,#6a1436,#3a0b1f);
+  border-radius:18px;
+  padding:32px;
+  max-width:540px;
+  width:92%;
+  box-shadow:0 30px 60px rgba(0,0,0,.55);
+  text-align:center;
+}
+
+.fade-in{
+  animation:fade 1.2s ease forwards;
+}
+
+@keyframes fade{
+  from{opacity:0;transform:translateY(14px);}
+  to{opacity:1;transform:translateY(0);}
+}
+
+h1{letter-spacing:6px;}
+.subtitle{font-style:italic;opacity:.85;}
+
+button{
+  background:transparent;
+  border:1px solid var(--gold);
+  color:var(--gold);
+  padding:12px 24px;
+  margin:10px;
+  border-radius:30px;
+  font-size:16px;
+  cursor:pointer;
+  transition:.3s;
+}
+
+button:hover{
+  background:var(--gold);
+  color:var(--dark);
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:15px;
+  margin-top:25px;
+}
+
+.letter{
+  border:1px solid var(--gold);
+  padding:20px;
+  border-radius:14px;
+  font-size:28px;
+  opacity:.35;
+  cursor:not-allowed;
+}
+
+.letter.unlocked{
+  opacity:1;
+  cursor:pointer;
+  background:rgba(212,175,55,.12);
+}
+
+.letter.completed{
+  background:var(--gold);
+  color:var(--dark);
+}
+
+input{
+  width:80%;
+  padding:10px;
+  border-radius:20px;
+  border:none;
+  margin-top:15px;
+  text-align:center;
+}
+
+.fail{
+  margin-top:14px;
+  color:#ffb6c1;
+  font-style:italic;
+}
+
+/* ===== POEM REVEAL ===== */
+.poem-reveal{
+  margin-top:22px;
+  padding:18px;
+  border-left:2px solid var(--gold);
+  font-style:italic;
+  line-height:1.6;
+  opacity:0;
+  transform:translateY(16px);
+  animation:revealPoem 1.4s ease forwards;
+  background:rgba(212,175,55,.06);
+  border-radius:10px;
+}
+
+@keyframes revealPoem{
+  to{opacity:1;transform:translateY(0);}
+}
+
+/* ===== FINAL ASSEMBLY ===== */
+.assembly{
+  display:flex;
+  justify-content:center;
+  gap:18px;
+  font-size:48px;
+  letter-spacing:10px;
+  margin-bottom:25px;
+}
+
+.assembly span{
+  opacity:0;
+  transform:translateY(40px) scale(.9);
+  animation:assemble .8s ease forwards;
+}
+
+.assembly span:nth-child(1){animation-delay:.2s;}
+.assembly span:nth-child(2){animation-delay:.6s;}
+.assembly span:nth-child(3){animation-delay:1s;}
+.assembly span:nth-child(4){animation-delay:1.4s;}
+
+@keyframes assemble{
+  to{opacity:1;transform:translateY(0) scale(1);}
+}
+
+.confetti{
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  animation:glow 2s infinite alternate;
+}
+
+@keyframes glow{
+  from{background:rgba(212,175,55,.03);}
+  to{background:rgba(212,175,55,.08);}
+}
+</style>
+</head>
+
+<body>
+
+<!-- MUSIC -->
+<audio id="bgMusic" loop>
+  <!-- CHANGE THIS LINK LATER -->
+<source src="https://cdn.pixabay.com/audio/2022/10/30/audio_5e6c9f3c0f.mp3" type="audio/mpeg">
+</audio>
+
+<!-- IDENTITY -->
+<div id="identity" class="card fade-in">
+  <h1>S.T.A.Y</h1>
+  <p class="subtitle">Before you begin… choose how I will call you.</p>
+  <button onclick="chooseTitle('Master')">Master</button>
+  <button onclick="chooseTitle('Goddess')">Goddess</button>
+  <button onclick="chooseTitle('Diosa')">Diosa</button>
+</div>
+
+<!-- HUB -->
+<div id="hub" class="card hidden fade-in">
+  <h2 id="welcome"></h2>
+  <p class="subtitle">Four letters. Endless meaning.</p>
+  <button onclick="music.muted=!music.muted">Mute / Unmute</button>
+
+  <div class="grid">
+    <div class="letter" id="S" onclick="openLetter('S')">S</div>
+    <div class="letter" id="T" onclick="openLetter('T')">T</div>
+    <div class="letter" id="A" onclick="openLetter('A')">A</div>
+    <div class="letter" id="Y" onclick="openLetter('Y')">Y</div>
+  </div>
+</div>
+<button id="fullPoemBtn"
+        onclick="showFullPoem()"
+        style="opacity:.35;cursor:not-allowed;"
+        disabled>
+  Read the full poem
+</button>
+
+<!-- RIDDLE -->
+<div id="riddle" class="card hidden fade-in">
+  <h2 id="riddleTitle"></h2>
+  <p id="riddleText"></p>
+  <input id="answer" placeholder="Your answer…">
+  <br>
+  <button onclick="submitAnswer()">Submit</button>
+  <div id="fail" class="fail"></div>
+  <div id="poemPart"></div>
+</div>
+
+<!-- FINAL -->
+<div id="final" class="card hidden fade-in">
+  <div class="confetti"></div>
+
+  <div class="assembly">
+    <span>S</span>
+    <span>T</span>
+    <span>A</span>
+    <span>Y</span>
+  </div>
+
+  <p id="finalText"></p>
+</div>
+
+<script>
+let title=null;
+let progress=JSON.parse(localStorage.getItem("progress"))||{S:false,T:false,A:false,Y:false};
+let currentLetter=null;
+
+/* RIDDLES */
+const riddles={
+  S:{
+    question:
+    "Four letters is what it consists of,\n"+
+    "yet endless meanings it carries.\n"+
+    "It's felt by everyone,\n"+
+    "yet understood by no one...",
+    answer:"love"
+  },
+  T:{
+    question:
+    "I am built over time,\n"+
+    "broken in seconds,\n"+
+    "and once lost,\n"+
+    "nothing feels the same.\n"+
+    "What am I?",
+    answer:"trust"
+  },
+  A:{
+    question:
+    "I am not asked for,\n"+
+    "but I am needed.\n"+
+    "I am shown in silence,\n"+
+    "not promised in words.\n"+
+    "What am I?",
+    answer:"action"
+  },
+  Y:{
+    question:
+    "I heal what pride breaks.\n"+
+    "I free both the giver and the receiver.\n"+
+    "Without me, love cannot stay.\n"+
+    "What am I?",
+    answer:"forgiveness"
+  }
+};
+
+/* POEM PART TEMPLATES */
+/* POEM PARTS */
+const poemParts={
+  S:`Sometimes we think our feelings are the lead of us
+So we bottle them up and it's the end of us
+Sometimes we let our conscience get ahead of us
+So we think through it alone then it affects us
+
+So much has gone by us, that I'm proud of us
+So many times we almost broke, but that wasn't us
+So little we think of it, yet so much it bothers us
+Someday, sometime... we'll look back at us
+So proud we will be, of where our love has gotten us`,
+
+  T:`To all the moments we felt sacred to each other
+To all the moments we felt hatred towards each other
+To all the challenges we conquered together
+To all the hardships we went through for one another
+
+To the past that passed and we can't change it
+To the future ahead of us... Let's face it
+To letting bygones be bygones and forgetting it
+To hate, to love... and to forgive me for it`,
+
+  A:`And maybe I failed when I thought I was right
+Maybe I spoke without seeing your side
+Maybe I held on too loose or too tight
+Trying to protect us, while starting the fight
+
+I’ve learned that love isn’t winning a war
+It’s laying your armor down on the floor
+If I ask for your hand, it’s not to pull away
+It’s to walk beside you — whatever the way`,
+
+  Y:`You don’t stay for the easy, the quiet, the fair
+You stay when it’s heavy, when no one’s prepared
+When words lose their meaning and pride has its say
+Staying is choosing — again, every day
+
+If love is a promise that bends but won’t break
+Then here is my truth, for your heart’s sake:
+I don’t ask for perfection, just honesty
+I stay — if you still choose me`
+};
+
+
+/* FAIL RESPONSES */
+const failResponses=[
+  "Not yet… don’t rush what deserves patience.",
+  "Close. Read it again — slower.",
+  "Almost. You’re thinking, but not feeling.",
+  "Wrong… but I like the effort.",
+  "Try again. This one matters."
+];
+
+/* MUSIC */
+const music=document.getElementById("bgMusic");
+let musicStarted=false;
+
+function startMusic(){
+  if(!musicStarted){
+    music.volume=0;
+    music.play();
+    musicStarted=true;
+    let v=0;
+    const fade=setInterval(()=>{
+      if(v<0.6){v+=0.02;music.volume=v;}
+      else clearInterval(fade);
+    },200);
+  }
+}
+
+/* FLOW */
+function chooseTitle(t){
+  title=t;
+  startMusic();
+  document.getElementById("identity").classList.add("hidden");
+  showHub();
+}
+
+function showHub(){
+  document.getElementById("hub").classList.remove("hidden");
+  document.getElementById("welcome").innerText=`Welcome, ${title}.`;
+  updateLetters();
+}
+
+function updateLetters(){
+  const order=["S","T","A","Y"];
+  let unlockNext=true;
+
+  order.forEach(l=>{
+    const el=document.getElementById(l);
+    el.className="letter";
+    if(progress[l]) el.classList.add("completed");
+    else if(unlockNext){el.classList.add("unlocked");unlockNext=false;}
+  });
+
+  const fullBtn=document.getElementById("fullPoemBtn");
+  if(Object.values(progress).every(v=>v)){
+    fullBtn.disabled=false;
+    fullBtn.style.opacity="1";
+    fullBtn.style.cursor="pointer";
+  }
+}
+
+function openLetter(letter){
+  if(!document.getElementById(letter).classList.contains("unlocked")) return;
+  currentLetter=letter;
+  document.getElementById("hub").classList.add("hidden");
+  document.getElementById("riddle").classList.remove("hidden");
+  document.getElementById("riddleTitle").innerText=`Letter ${letter}`;
+  document.getElementById("riddleText").innerText=
+    `${title},\n\n${riddles[letter].question}`;
+  document.getElementById("answer").value="";
+  document.getElementById("fail").innerText="";
+  document.getElementById("poemPart").innerHTML="";
+}
+
+function submitAnswer(){
+  const val=document.getElementById("answer").value.toLowerCase().trim();
+  if(val===riddles[currentLetter].answer){
+    progress[currentLetter]=true;
+    localStorage.setItem("progress",JSON.stringify(progress));
+
+    // If LAST letter (Y), show FULL poem
+    if(currentLetter==="Y"){
+      document.getElementById("answer").style.display="none";
+      document.getElementById("fail").innerText="";
+      document.getElementById("poemPart").innerHTML =
+        `<div class="poem-reveal">
+          ${poemParts.S}<br><br>
+          ${poemParts.T}<br><br>
+          ${poemParts.A}<br><br>
+          ${poemParts.Y}
+        </div>`;
+
+      // Pause, then go to final celebration
+      setTimeout(()=>{
+        document.getElementById("riddle").classList.add("hidden");
+        showFinal();
+      }, 4500);
+
+    } else {
+      // Normal single-part reveal
+      document.getElementById("poemPart").innerHTML =
+        `<div class="poem-reveal">${poemParts[currentLetter]}</div>`;
+      setTimeout(()=>{
+        document.getElementById("riddle").classList.add("hidden");
+        showHub();
+      },2600);
+    }
+
+  } else {
+    document.getElementById("fail").innerText=
+      failResponses[Math.floor(Math.random()*failResponses.length)];
+  }
+}
+
+function showFinal(){
+  music.volume=0.3;
+  document.getElementById("final").classList.remove("hidden");
+
+  setTimeout(()=>{
+    document.getElementById("finalText").innerHTML=
+      `You solved every letter, ${title}.<br><br>
+       S.T.A.Y was never just a word.<br><br>
+       <strong>The physical copy will be in your hands on February 19th.</strong>`;
+  },2200);
+}
+function showFullPoem(){
+  if(!Object.values(progress).every(v=>v)) return;
+
+  document.getElementById("hub").classList.add("hidden");
+  document.getElementById("riddle").classList.remove("hidden");
+
+  document.getElementById("riddleTitle").innerText="S.T.A.Y";
+  document.getElementById("riddleText").innerText="";
+  document.getElementById("answer").style.display="none";
+  document.getElementById("fail").innerText="";
+
+  const fullPoem =
+    poemParts.S + "\n\n" +
+    poemParts.T + "\n\n" +
+    poemParts.A + "\n\n" +
+    poemParts.Y;
+
+  document.getElementById("poemPart").innerHTML =
+    `<div class="poem-reveal">${fullPoem}</div>`;
+}
+
+</script>
+
+</body>
+</html>
